@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Kết Nối Câu Chuyện</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #fdf6e3;
+      text-align: center;
+      padding: 20px;
+    }
+    h2 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 30px;
+      justify-content: center;
+    }
+    .slot {
+      border: 2px dashed #aaa;
+      border-radius: 10px;
+      width: 200px;
+      min-height: 100px; /* chiều cao tối thiểu */
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 5px;
+      transition: all 0.3s ease;
+    }
+    .slot.correct { border: 2px solid green; }
+    .slot.wrong { border: 2px solid red; }
+    .slot-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #444;
+    }
+    .events {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+    }
+    .card {
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      width: 250px;
+      background: white;
+      cursor: grab;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      text-align: left;
+    }
+    .dragging { opacity: 0.5; }
+    .buttons {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #0077cc;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #005fa3; }
+    #result {
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h2>Kết Nối Câu Chuyện</h2>
+
+  <!-- các ô slot có title riêng -->
+  <div class="slots" id="slots">
+    <div class="slot" data-slot="1"><div class="slot-title">I</div></div>
+    <div class="slot" data-slot="2"><div class="slot-title">II</div></div>
+    <div class="slot" data-slot="3"><div class="slot-title">III</div></div>
+    <div class="slot" data-slot="4"><div class="slot-title">IV</div></div>
+    <div class="slot" data-slot="5"><div class="slot-title">V</div></div>
+    <div class="slot" data-slot="6"><div class="slot-title">VI</div></div>
+  </div>
+
+  <!-- khu vực chứa sự kiện -->
+  <div class="events" id="events"></div>
+
+  <div class="buttons">
+    <button onclick="checkOrder()">Kiểm tra</button>
+    <button onclick="resetGame()">Reset</button>
+  </div>
+
+  <div id="result"></div>
+
+  <script>
+    const events = [
+      {id:"1", text:"Đầu thế kỷ XX, Việt Nam mất độc lập, chịu ách thống trị Pháp và phong kiến tay sai."},
+      {id:"2", text:"Nhiều khởi nghĩa, phong trào cứu nước diễn ra nhưng đều thất bại."},
+      {id:"3", text:"Nguyễn Tất Thành quyết tâm, sớm nuôi chí đánh đuổi Pháp, giải phóng dân tộc."},
+      {id:"4", text:"Ngày 5/6/1911, Nguyễn Tất Thành quyết định ra đi từ Bến Nhà Rồng trên tàu Latouche-Tréville."},
+      {id:"5", text:"Bước ngoặt tìm đường cứu nước mới, hướng tới cách mạng vô sản."},
+      {id:"6", text:"Đến với chủ nghĩa Mác – Lênin, đặt nền móng cho Đảng Cộng sản Việt Nam."}
+    ];
+
+    const eventsContainer = document.getElementById("events");
+    const slots = document.querySelectorAll('.slot');
+    let dragged = null;
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function renderEvents() {
+      eventsContainer.innerHTML = "";
+      shuffle([...events]).forEach(ev => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.draggable = true;
+        div.dataset.id = ev.id;
+        div.innerText = ev.text;
+        eventsContainer.appendChild(div);
+      });
+    }
+
+    // khởi tạo
+    renderEvents();
+
+    // drag-drop logic
+    document.addEventListener('dragstart', e => {
+      if (e.target.classList.contains('card')) {
+        dragged = e.target;
+        e.target.classList.add('dragging');
+      }
+    });
+
+    document.addEventListener('dragend', e => {
+      if (e.target.classList.contains('card')) {
+        dragged = null;
+        e.target.classList.remove('dragging');
+      }
+    });
+
+    slots.forEach(slot => {
+      slot.addEventListener('dragover', e => {
+        e.preventDefault();
+      });
+      slot.addEventListener('drop', e => {
+        if (dragged) {
+          if (!slot.querySelector('.card')) {
+            slot.appendChild(dragged);
+          }
+        }
+      });
+    });
+
+    function checkOrder() {
+      const correctOrder = ["1","2","3","4","5","6"];
+      let userOrder = [];
+
+      slots.forEach((slot, i) => {
+        slot.classList.remove("correct", "wrong");
+        const card = slot.querySelector('.card');
+        if (card) {
+          userOrder.push(card.dataset.id);
+          if (card.dataset.id === correctOrder[i]) {
+            slot.classList.add("correct");
+          } else {
+            slot.classList.add("wrong");
+          }
+        } else {
+          userOrder.push(null);
+        }
+      });
+
+      if (JSON.stringify(userOrder) === JSON.stringify(correctOrder)) {
+        document.getElementById('result').innerText = "GIỎI HƠN HƯNG RỒI";
+      } else {
+        document.getElementById('result').innerText = "ÚI GIỜI, NGU NHƯ BẠN HƯNG";
+      }
+    }
+
+    function resetGame() {
+      // xóa kết quả màu trong slot
+      slots.forEach(slot => {
+        slot.classList.remove("correct", "wrong");
+        const card = slot.querySelector('.card');
+        if (card) eventsContainer.appendChild(card);
+      });
+      renderEvents();
+      document.getElementById('result').innerText = "";
+    }
+  </script>
+</body>
+</html>
